@@ -1,13 +1,14 @@
 // Tela "Montar performance". A mesma no programa e na página avulsa: quem usa diz como falar com o teclado e onde guardar.
 "use strict";
-/** o = {sons, modx(): Promise<Modx>, perguntar(titulo, texto, botao), guardado: {montagem, conf}, guardar(chave, valor)} */
+/** o = {sons, modx(): Promise<Modx>, perguntar(titulo, texto, botao), guardado: {montagem, conf}, guardar(chave, valor), aprovar?(sons): Promise<bool>, avisos: onde mostrar os avisos (se faltar, no topo do montador)} */
 function criarMontador(raiz, o) {
   const {PARTES, TECLAS, ENDERECO: END, CANDIDATAS, notaNome, enviarMontagem} = BkModx;
-  raiz.innerHTML = `<div class="mt-topo"><input data-m="nome" maxlength="20" value="Minha performance" aria-label="Nome da performance"><div class="mt-paginas" role="group" aria-label="Página de slots"><button data-m="pag0">Slots 1 a 8</button><button data-m="pag1">Slots 9 a 16</button></div><button class="linha" data-m="limpar">Limpar</button><button class="roxo" data-m="enviar">Enviar para o teclado</button></div>
-    <div class="mt-slots" data-m="slots"></div><p class="mt-nota" data-m="nota"></p>
-    <div class="mt-msg" data-m="msg" role="status"><div class="mt-barra" hidden><b></b></div><span></span></div>
+  raiz.innerHTML = `<div class="mt-avisos" data-m="avisos"><p class="mt-nota"></p><div class="mt-msg" data-m="msg" role="status"><div class="mt-barra" hidden><b></b></div><span></span></div></div>
+    <div class="mt-topo"><input data-m="nome" maxlength="20" value="Minha performance" aria-label="Nome da performance"><div class="mt-paginas" role="group" aria-label="Página de slots"><button data-m="pag0">Slots 1 a 8</button><button data-m="pag1">Slots 9 a 16</button></div><button class="linha" data-m="limpar">Limpar</button>${o.aprovar ? `<button class="linha" data-m="gostei" title="Guardar esta montagem como parecida com o som que você queria">Ficou parecido</button>` : ""}<button class="roxo" data-m="enviar">Enviar para o teclado</button></div>
+    <div class="mt-slots" data-m="slots"></div>
     <section class="mt-bib"><div class="mt-busca"><h2>Timbres de fábrica</h2><input data-m="texto" type="search" placeholder="Buscar por nome ou número" aria-label="Buscar timbre"><select data-m="cat" aria-label="Categoria"></select><span data-m="quantos"></span></div><div class="mt-sons" data-m="sons"></div></section>`;
   const q = n => raiz.querySelector(`[data-m=${n}]`), esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const avisos = q("avisos"), M = avisos.querySelector(".mt-msg"), nota = avisos.querySelector(".mt-nota"); o.avisos?.append(avisos);
   const porNum = new Map(o.sons.map(s => [s[0], s])), g = o.guardado || {};
   const V = {slots: Array(PARTES).fill(null), pag: 0, alvo: null, conf: g.conf || {}, enviado: null, ocupado: false};
   const S = q("slots"), BOTOES = ["enviar", "limpar"];
@@ -19,7 +20,7 @@ function criarMontador(raiz, o) {
   let tGuarda;
   const guardar = () => { clearTimeout(tGuarda); tGuarda = setTimeout(() => o.guardar("montagem", {nome: q("nome").value, slots: V.slots}), 300); };
   const mudou = (estrutura = true) => { if (estrutura) V.enviado = null; guardar(); };
-  function msg(t, tipo = "", parte = null) { const m = q("msg"); m.className = "mt-msg " + tipo; m.querySelector("span").textContent = t; m.querySelector(".mt-barra").hidden = parte === null; m.querySelector("b").style.width = (parte || 0) * 100 + "%"; }
+  function msg(t, tipo = "", parte = null) { M.className = "mt-msg " + tipo; M.querySelector("span").textContent = t; M.querySelector(".mt-barra").hidden = parte === null; M.querySelector("b").style.width = (parte || 0) * 100 + "%"; }
   const passo = (f, t) => msg(t, "", f);
 
   // ---------- slots
@@ -30,16 +31,16 @@ function criarMontador(raiz, o) {
       const i = ini + k, cl = `mt-slot${s ? " mt-cheio" : ""}${V.alvo === i ? " escolhido" : ""}`;
       if (!s) return `<div class="${cl}" data-i="${i}"><b>Slot ${i + 1}</b><button class="mt-mais" data-f="alvo" aria-label="Escolher o Slot ${i + 1}"><i>+</i>${V.alvo === i ? "Escolha um timbre" : "Arraste um timbre"}</button></div>`;
       const t = porNum.get(s.num);
-      return `<div class="${cl}" data-i="${i}" draggable="true"><b>Slot ${i + 1}</b><button class="mt-tira" data-f="tirar" aria-label="Tirar do Slot ${i + 1}">×</button><h3 title="${esc(t[1])}">${esc(t[1])}</h3><small>${t[0]} · ${esc(t[2])}</small>
+      return `<div class="${cl}" data-i="${i}" draggable="true"><b>Slot ${i + 1}${s.tipo ? `<span class="mt-tipo">${esc(s.tipo)}</span>` : ""}</b><button class="mt-tira" data-f="tirar" aria-label="Tirar do Slot ${i + 1}">×</button><h3 title="${esc(t[1])}">${esc(t[1])}</h3><small>${t[0]} · ${esc(t[2])}</small>
         <div class="mt-faixa"><select data-f="baixo" aria-label="Nota mais grave">${opcoes(s.baixo)}</select><select data-f="alto" aria-label="Nota mais aguda">${opcoes(s.alto)}</select></div>
-        <div class="mt-mesa"><input type="range" min="0" max="127" value="${s.vol ?? 100}" data-f="vol" aria-label="Volume do Slot ${i + 1}"><div class="mt-lado">${s.tipo ? `<span class="mt-tipo">${esc(s.tipo)}</span>` : ""}<small>Volume</small><output>${s.vol ?? "Auto"}</output><button class="mt-mudo${s.mudo ? " on" : ""}" data-f="mudo" aria-pressed="${s.mudo}">Mudo</button></div></div></div>`;
+        <div class="mt-mesa"><input type="range" min="0" max="127" value="${s.vol ?? 100}" data-f="vol" aria-label="Volume do Slot ${i + 1}"><div class="mt-lado"><small>Volume</small><output>${s.vol ?? "Auto"}</output><button class="mt-mudo${s.mudo ? " on" : ""}" data-f="mudo" aria-pressed="${s.mudo}">Mudo</button></div></div></div>`;
     }).join("");
     q("pag0").classList.toggle("on", !V.pag); q("pag1").classList.toggle("on", !!V.pag);
-    const n = V.slots.slice(0, TECLAS).filter(Boolean).length, alem = V.slots.slice(TECLAS).filter(Boolean).length, nota = q("nota");
+    const n = V.slots.slice(0, TECLAS).filter(Boolean).length, alem = V.slots.slice(TECLAS).filter(Boolean).length;
     q("pag1").textContent = "Slots 9 a 16" + (alem ? ` (${alem})` : ""); nota.classList.toggle("alerta", !V.pag && n > 4);
     nota.textContent = V.pag ? "Os Slots 9 a 16 não tocam junto com os outros nas teclas. Eles tocam por MIDI, cada um no canal do seu número, ou pelo sequenciador."
       : n > 4 ? `São ${n} sons tocando juntos. Acima de 4, acordes grandes com pedal podem cortar notas por causa da polifonia.`
-      : "Volume em Auto mantém o volume original do timbre. As duas notas são o começo e o fim da região em que ele toca.";
+      : "Volume em Auto é o original do timbre. As duas notas são a região em que ele toca.";
   }
   const novo = num => ({num, nome: porNum.get(num)[1], vol: null, mudo: false, baixo: 0, alto: 127, tipo: ""});
   function colocar(num, i) { V.slots[i] = novo(num); V.alvo = null; mudou(); desenhar(); msg(`${porNum.get(num)[1]} está no Slot ${i + 1}.`); }
@@ -96,6 +97,11 @@ function criarMontador(raiz, o) {
   q("nome").oninput = guardar;
   q("limpar").onclick = async () => { if (V.slots.some(Boolean) && await o.perguntar("Limpar os slots?", "Os 16 slots ficam vazios. O teclado não muda.", "Limpar")) { V.slots.fill(null); mudou(); desenhar(); msg(""); } };
 
+  if (o.aprovar) q("gostei").onclick = async () => {
+    const l = V.slots.slice(0, TECLAS).filter(s => s && !s.mudo); if (!l.length) return msg("Coloque nos Slots 1 a 8 os sons que ficaram parecidos.", "ruim");
+    if (await o.aprovar(l.map(({num, vol, baixo, alto}) => ({num, vol, baixo, alto})))) msg("Guardado. Esta montagem aparece primeiro no próximo timbre do mesmo tipo.", "bom");
+  };
+
   // ---------- teclado
   /** Uma tarefa por vez com o teclado aberto. */
   async function com(f) { const m = await o.modx(); await m.abrir(); try { return await f(m); } finally { await m.fechar(); } }
@@ -135,10 +141,10 @@ function criarMontador(raiz, o) {
     } catch (e) { msg(e.message, "ruim"); }
     finally { fila.clear(); mandando = false; }
   }
-  /** Põe estes timbres nos primeiros slots e já envia, com uma confirmação só. Se não enviar, o que havia nos slots volta. */
-  const somar = (nums, nome) => usando(async () => {
+  /** sons: números, ou {num, vol, baixo, alto}. Põe estes timbres nos primeiros slots e já envia, com uma confirmação só. Se não enviar, o que havia nos slots volta. */
+  const somar = (sons, nome) => usando(async () => {
     const antes = {slots: V.slots, nome: q("nome").value, enviado: V.enviado}, tinha = antes.slots.some(Boolean);
-    V.slots = V.slots.map((_, i) => porNum.has(nums[i]) ? novo(nums[i]) : null); if (nome) q("nome").value = nome.slice(0, 20);
+    V.slots = V.slots.map((_, i) => { const s = sons[i], n = s?.num ?? s; return porNum.has(n) ? {...novo(n), ...(s.num ? {vol: s.vol, baixo: s.baixo, alto: s.alto} : {})} : null; }); if (nome) q("nome").value = nome.slice(0, 20);
     V.pag = 0; V.alvo = null; V.enviado = null; desenhar();
     let foi = false;
     try { foi = await enviar(tinha ? TROCOU : ""); }
