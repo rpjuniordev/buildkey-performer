@@ -23,7 +23,7 @@ async function conectar() {
   a.onstatechange = ev => { if (modx && ev.port.state === "disconnected" && /modx|montage/i.test(ev.port.name)) { modx = tela.estado.enviado = null; luz(false, "Teclado desconectado"); } };
   return m;
 }
-const tela = criarMontador($("#montador"), {sons: SONS, modx: conectar, perguntar: dialogo, guardado: {montagem: guarda.ler("montagem"), conf: guarda.ler("conf")}, guardar: guarda.por});
+const tela = criarMontador($("#montador"), {sons: SONS, modx: conectar, perguntar: dialogo, avisos: $("#avisos"), guardado: {montagem: guarda.ler("montagem"), conf: guarda.ler("conf")}, guardar: guarda.por});
 $("#conectar").onclick = () => tela.usando(conectar);
 $("#testar").onclick = () => { $("#ajuda").close(); tela.usando(async () => {
   await conectar();
