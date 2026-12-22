@@ -40,7 +40,7 @@ function criarMontador(raiz, o) {
     q("pag1").textContent = "Slots 9 a 16" + (alem ? ` (${alem})` : ""); nota.classList.toggle("alerta", !V.pag && n > 4);
     nota.textContent = V.pag ? "Os Slots 9 a 16 não tocam junto com os outros nas teclas. Eles tocam por MIDI, cada um no canal do seu número, ou pelo sequenciador."
       : n > 4 ? `São ${n} sons tocando juntos. Acima de 4, acordes grandes com pedal podem cortar notas por causa da polifonia.`
-      : "Volume em Auto é o original do timbre. As duas notas são a região em que ele toca.";
+      : "Auto é o volume original. As duas notas são a região.";
   }
   const novo = num => ({num, nome: porNum.get(num)[1], vol: null, mudo: false, baixo: 0, alto: 127, tipo: ""});
   function colocar(num, i) { V.slots[i] = novo(num); V.alvo = null; mudou(); desenhar(); msg(`${porNum.get(num)[1]} está no Slot ${i + 1}.`); }
@@ -124,7 +124,7 @@ function criarMontador(raiz, o) {
     mudou(); V.enviado = r.nome; desenhar(); o.enviou?.();
     const dif = r.feitos.filter(f => f.ruins).map(f => f.p + 1);
     if (dif.length) msg(`Enviei, mas o teclado não confirmou todos os ajustes do Slot ${dif.join(", ")}. Confira na tela do MODX.`, "ruim");
-    else msg(`Pronto: “${r.nome}” está aberta no teclado. Agora toque. Volume, mudo e região mudam na hora. Para guardar, use [STORE] no MODX.`, "bom");
+    else msg(`Pronto: “${r.nome}” está no teclado. Volume, mudo e região mudam na hora. Para guardar, use [STORE].`, "bom");
     return true;
   }
   q("enviar").onclick = () => usando(() => enviar());
